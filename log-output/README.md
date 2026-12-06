@@ -1,29 +1,27 @@
-# Log output — Ejercicio 1.1
+## Desplegar en Kubernetes
 
-Al arrancar, la aplicación genera una cadena aleatoria y la guarda en memoria.
-Cada cinco segundos escribe en los logs la hora UTC y esa misma cadena.
-
-## Arrancar en Kubernetes
-
-Desde la carpeta `log-output`, construye la imagen Docker:
+Desde la carpeta `log-output`, con el clúster k3d `k3s-default` en marcha,
+prepara la imagen si es la primera vez que despliegas en ese clúster:
 
 ```bash
 docker build -t log-output:1.1 .
+k3d image import log-output:1.1 -c k3s-default
 ```
 
-Importa la imagen en el clúster k3d y crea el despliegue:
+Aplica el manifiesto y espera a que el despliegue esté listo:
 
 ```bash
-k3d image import log-output:1.1 -c k3s-default
-kubectl create deployment log-output --image=log-output:1.1
+kubectl apply -f manifests/deployment.yaml
 kubectl rollout status deployment/log-output
 ```
 
-## Consultar los logs
+## Reiniciar y comprobar los logs
 
 ```bash
+kubectl rollout restart deployment/log-output
+kubectl rollout status deployment/log-output
 kubectl logs -f deployment/log-output
 ```
 
-Comprueba que la hora cambia cada cinco segundos y que la cadena se mantiene.
-Pulsa Ctrl+C para salir de la vista de logs. La aplicación seguirá ejecutándose.
+La aplicación genera una cadena al arrancar. Cada cinco segundos muestra
+esa misma cadena con una marca de tiempo nueva. Pulsa Ctrl+C para salir de los logs.
