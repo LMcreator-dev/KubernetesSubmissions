@@ -1,0 +1,1 @@
+- [1.1 · Getting started](https://github.com/LMcreator-dev/KubernetesSubmissions/tree/1.1/log-output)
