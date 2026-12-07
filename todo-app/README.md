@@ -1,42 +1,39 @@
 # Todo app
 
 Servidor web en Python que devuelve una página HTML al recibir `GET /`.
-La variable de entorno `PORT` configura el puerto. El Deployment usa `8081`.
+El Deployment usa el puerto `8081`. Traefik dirige la ruta `/` al Service
+`todo-app-svc`, de tipo `ClusterIP`.
 
 ## Desplegar en Kubernetes
 
 Desde la carpeta `todo-app` en Ubuntu, selecciona el contexto
-`k3d-k3s-default`. Si la imagen `todo-app:1.5` aún no está disponible en
-Docker, constrúyela con `docker build -t todo-app:1.5 .`. Si falta en el
-clúster, impórtala con `k3d image import todo-app:1.5 -c k3s-default`.
+`k3d-k3s-default`. Si la imagen `todo-app:1.5` falta en el clúster,
+impórtala con `k3d image import todo-app:1.5 -c k3s-default`. Si tampoco
+existe en Docker, constrúyela primero con `docker build -t todo-app:1.5 .`.
 
 ```bash
 kubectl apply -f manifests/deployment.yaml
 kubectl rollout status deployment/todo-app
-kubectl apply -f manifests/service.yaml
-kubectl get service todo-app-svc
+kubectl apply -f manifests/service.yaml -f manifests/ingress.yaml
+kubectl get service/todo-app-svc ingress/todo-app-ingress
 ```
-
-El Service `todo-app-svc` expone el NodePort `30080` y dirige el tráfico al
-puerto `8081` de los pods con la etiqueta `app: todo-app`.
 
 ## Comprobar el acceso
 
-Si k3d publica `8082` en Ubuntu hacia el NodePort `30080`, comprueba la
-respuesta con `curl -i http://127.0.0.1:8082/`. Para abrir la página en
-Windows, reenvía el puerto remoto `8082` desde la pestaña **Puertos** de
-VS Code Remote SSH y abre la dirección reenviada.
+Si k3d publica el puerto HTTP del balanceador en `8081` de Ubuntu, prueba
+`curl -i http://127.0.0.1:8081/` y reenvía `8081` en VS Code Remote SSH
+para abrir la página desde Windows.
 
-Si no hay un puerto publicado en Ubuntu, consulta la IP del nodo y prueba
-el NodePort directamente desde la VM:
+Si no hay un puerto HTTP publicado, deja abierto en Ubuntu el reenvío al
+controlador Traefik:
 
 ```bash
-NODE_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' k3d-k3s-default-server-0)
-curl -i "http://${NODE_IP}:30080/"
+kubectl -n kube-system port-forward service/traefik 17017:80
 ```
 
-En Windows puedes abrir un túnel SSH desde el puerto local `8082` hasta
-`IP_DEL_NODO:30080`, usando el mismo destino SSH que en VS Code.
+En otra terminal de Ubuntu, prueba `curl -i http://127.0.0.1:17017/`.
+En Windows, abre en el navegador la dirección que aparece para `17017` en
+la pestaña **Puertos** de VS Code Remote SSH. Usa `http://` y la ruta `/`.
 
 La respuesta esperada es `HTTP 200` y una página con el título `Todo App`
 y el mensaje `La aplicación está funcionando en Kubernetes.`
