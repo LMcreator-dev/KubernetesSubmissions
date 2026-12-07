@@ -37,3 +37,6 @@ añadiendo `/status`. Si usas el puerto publicado por k3d, reenvía `8081`.
 El endpoint debe responder con HTTP 200, una hora UTC y un UUID. Al
 recargar, cambia la hora y se mantiene el UUID, que coincide con los logs
 del pod.
+
+El Ingress también define `/pingpong`. Para comprobar esa ruta en la
+misma dirección que `/status`, despliega [Ping-pong](../ping-pong/README.md).

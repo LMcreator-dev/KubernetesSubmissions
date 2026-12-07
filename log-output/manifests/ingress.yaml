@@ -14,3 +14,10 @@ spec:
                 name: log-output-svc
                 port:
                   number: 80
+          - path: /pingpong
+            pathType: Exact
+            backend:
+              service:
+                name: ping-pong-svc
+                port:
+                  number: 80
