@@ -1,23 +1,9 @@
-from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
-from time import sleep
+from pathlib import Path
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 
-identifier = uuid4()
-
-
-def current_status():
-    timestamp = datetime.now(timezone.utc).isoformat()
-    return f"{timestamp}: {identifier}"
-
-
-def log_status():
-    while True:
-        print(current_status(), flush=True)
-        sleep(5)
+STATUS_FILE = Path("/shared/status.txt")
 
 
 class StatusHandler(BaseHTTPRequestHandler):
@@ -26,7 +12,12 @@ class StatusHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
-        body = f"{current_status()}\n".encode("utf-8")
+        try:
+            body = STATUS_FILE.read_bytes()
+        except FileNotFoundError:
+            self.send_error(503, "Status file is not ready")
+            return
+
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -37,5 +28,4 @@ class StatusHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     with ThreadingHTTPServer(("0.0.0.0", 8080), StatusHandler) as server:
-        Thread(target=log_status, daemon=True).start()
         server.serve_forever()
