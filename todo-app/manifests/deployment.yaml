@@ -4,6 +4,8 @@ metadata:
   name: todo-app
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: todo-app
@@ -12,9 +14,13 @@ spec:
       labels:
         app: todo-app
     spec:
+      volumes:
+        - name: image-cache
+          persistentVolumeClaim:
+            claimName: todo-image-pvc
       containers:
         - name: todo-app
-          image: todo-app:1.5
+          image: todo-app:1.12
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
@@ -22,3 +28,6 @@ spec:
           ports:
             - name: http
               containerPort: 8081
+          volumeMounts:
+            - name: image-cache
+              mountPath: /data

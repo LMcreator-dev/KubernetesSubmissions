@@ -1,39 +1,45 @@
 # Todo app
 
-Servidor web en Python que devuelve una página HTML al recibir `GET /`.
-El Deployment usa el puerto `8081`. Traefik dirige la ruta `/` al Service
-`todo-app-svc`, de tipo `ClusterIP`.
+`GET /` muestra una página con una imagen de Lorem Picsum.
+`GET /image.jpg` sirve la foto desde `/data/image.jpg`. La primera
+petición descarga la imagen y la aplicación la reutiliza durante diez
+minutos. La foto y su fecha de modificación quedan en el volumen
+persistente. Si falla una actualización, se conserva la foto anterior.
 
 ## Desplegar en Kubernetes
 
-Desde la carpeta `todo-app` en Ubuntu, selecciona el contexto
-`k3d-k3s-default`. Si la imagen `todo-app:1.5` falta en el clúster,
-impórtala con `k3d image import todo-app:1.5 -c k3s-default`. Si tampoco
-existe en Docker, constrúyela primero con `docker build -t todo-app:1.5 .`.
+Desde la raíz del repositorio en Ubuntu, selecciona el contexto
+`k3d-k3s-default` y prepara el almacenamiento:
 
 ```bash
-kubectl apply -f manifests/deployment.yaml
-kubectl rollout status deployment/todo-app
-kubectl apply -f manifests/service.yaml -f manifests/ingress.yaml
-kubectl get service/todo-app-svc ingress/todo-app-ingress
+docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube/todo-image
+kubectl apply -f storage/todo-image-pv.yaml
+kubectl -n default apply -f storage/todo-image-pvc.yaml
+kubectl -n default get pvc todo-image-pvc
 ```
 
-## Comprobar el acceso
+Cuando el PVC esté `Bound`, despliega desde la carpeta `todo-app`:
 
-Si k3d publica el puerto HTTP del balanceador en `8081` de Ubuntu, prueba
-`curl -i http://127.0.0.1:8081/` y reenvía `8081` en VS Code Remote SSH
-para abrir la página desde Windows.
+```bash
+docker build -t todo-app:1.12 .
+k3d image import todo-app:1.12 -c k3s-default --mode direct
+kubectl -n default apply -f manifests/deployment.yaml
+kubectl -n default rollout status deployment/todo-app
+kubectl -n default apply -f manifests/service.yaml -f manifests/ingress.yaml
+```
 
-Si no hay un puerto HTTP publicado, deja abierto en Ubuntu el reenvío al
-controlador Traefik:
+## Comprobar la caché
+
+Reutiliza el reenvío a Traefik del laboratorio o arráncalo en Ubuntu:
 
 ```bash
 kubectl -n kube-system port-forward service/traefik 17017:80
 ```
 
-En otra terminal de Ubuntu, prueba `curl -i http://127.0.0.1:17017/`.
-En Windows, abre en el navegador la dirección que aparece para `17017` en
-la pestaña **Puertos** de VS Code Remote SSH. Usa `http://` y la ruta `/`.
+Abre `http://127.0.0.1:17017/`. Desde Windows, usa la dirección que muestra
+**Puertos** en VS Code Remote SSH. La página debe mostrar una foto.
 
-La respuesta esperada es `HTTP 200` y una página con el título `Todo App`
-y el mensaje `La aplicación está funcionando en Kubernetes.`
+Descarga `/image.jpg` dos veces y compara los resultados con `sha256sum`.
+Si reinicias el Deployment y vuelves a descargar antes de que caduque
+la caché, el hash debe ser el mismo. Después de diez minutos, la primera
+petición a `/image.jpg` intenta actualizar la foto.

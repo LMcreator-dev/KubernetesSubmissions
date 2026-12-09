@@ -14,3 +14,10 @@ spec:
                 name: todo-app-svc
                 port:
                   number: 80
+          - path: /image.jpg
+            pathType: Exact
+            backend:
+              service:
+                name: todo-app-svc
+                port:
+                  number: 80
