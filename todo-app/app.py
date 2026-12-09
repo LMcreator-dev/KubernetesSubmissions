@@ -21,10 +21,25 @@ HOME_PAGE = """<!doctype html>
   <title>Todo App</title>
 </head>
 <body>
-  <h1>Todo App</h1>
-  <p>La aplicación está funcionando en Kubernetes.</p>
-  <img src="/image.jpg" alt="Foto aleatoria de Lorem Picsum"
-       width="1200" height="1200" style="max-width: 100%; height: auto;">
+  <main>
+    <h1>Todo App</h1>
+
+    <label for="todo">Nueva tarea (máximo 140 caracteres)</label>
+    <div>
+      <input id="todo" name="todo" type="text" maxlength="140">
+      <button type="button">Enviar</button>
+    </div>
+
+    <h2>Tareas pendientes</h2>
+    <ul>
+      <li>Repasar los comandos de Kubernetes</li>
+      <li>Preparar la entrega del ejercicio</li>
+      <li>Organizar las notas del curso</li>
+    </ul>
+
+    <img src="/image.jpg" alt="Foto aleatoria de Lorem Picsum"
+         width="1200" height="1200" style="max-width: min(100%, 360px); height: auto;">
+  </main>
 </body>
 </html>
 """.encode("utf-8")
