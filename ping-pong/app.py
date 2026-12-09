@@ -1,9 +1,17 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from itertools import count
+from pathlib import Path
 from urllib.parse import urlsplit
 
 
-request_counter = count()
+COUNTER_FILE = Path("/data/ping-count.txt")
+TEMP_FILE = COUNTER_FILE.with_suffix(".tmp")
+
+
+def read_count():
+    try:
+        return int(COUNTER_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return 0
 
 
 class PingPongHandler(BaseHTTPRequestHandler):
@@ -12,7 +20,11 @@ class PingPongHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
-        body = f"pong {next(request_counter)}\n".encode("utf-8")
+        count = read_count()
+        TEMP_FILE.write_text(f"{count + 1}\n", encoding="utf-8")
+        TEMP_FILE.replace(COUNTER_FILE)
+
+        body = f"pong {count}\n".encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))

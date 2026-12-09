@@ -15,16 +15,19 @@ spec:
       volumes:
         - name: shared-status
           emptyDir: {}
+        - name: shared-counter
+          persistentVolumeClaim:
+            claimName: log-ping-pvc
       containers:
         - name: status-writer
-          image: log-output:1.10
+          image: log-output:1.11
           imagePullPolicy: IfNotPresent
           command: ["python", "writer.py"]
           volumeMounts:
             - name: shared-status
               mountPath: /shared
         - name: status-server
-          image: log-output:1.10
+          image: log-output:1.11
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -37,4 +40,7 @@ spec:
           volumeMounts:
             - name: shared-status
               mountPath: /shared
+              readOnly: true
+            - name: shared-counter
+              mountPath: /data
               readOnly: true

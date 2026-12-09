@@ -1,46 +1,43 @@
 # Log output
 
-Un pod ejecuta dos contenedores. `status-writer` genera un UUID al arrancar
-y escribe una línea con la hora UTC y el UUID cada cinco segundos en
-`/shared/status.txt`. `status-server` lee ese archivo y lo sirve en
-`GET /status`. El archivo está en un volumen `emptyDir` que dura lo que
-dura el pod.
+Un pod ejecuta dos contenedores. `status-writer` escribe una línea con la
+hora UTC y un UUID cada cinco segundos en `/shared/status.txt`, dentro de
+un `emptyDir`. `status-server` sirve esa línea en `GET /status` y añade el
+total de peticiones a Ping-pong, leído de `/data/ping-count.txt`.
 
 ## Desplegar en Kubernetes
 
-Desde la carpeta `log-output` en Ubuntu, selecciona el contexto
-`k3d-k3s-default` y usa la clase Ingress `traefik`.
+Desde la raíz del repositorio en Ubuntu, selecciona el contexto
+`k3d-k3s-default` y usa el namespace `default`. Prepara el almacenamiento
+compartido antes de desplegar cualquiera de las dos aplicaciones.
 
 ```bash
-docker build -t log-output:1.10 .
-k3d image import log-output:1.10 -c k3s-default
-kubectl apply -f manifests/deployment.yaml
-kubectl rollout status deployment/log-output
-kubectl apply -f manifests/service.yaml -f manifests/ingress.yaml
-kubectl get pods -l app=log-output
-kubectl logs deployment/log-output -c status-writer --tail=5
+docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube/log-ping
+kubectl apply -f storage/persistentvolume.yaml
+kubectl -n default apply -f storage/persistentvolumeclaim.yaml
+kubectl -n default get pvc log-ping-pvc
 ```
 
-El pod nuevo debe aparecer como `2/2`. En los logs del escritor se
-muestra una hora nueva cada cinco segundos con el mismo UUID.
+El PVC debe aparecer como `Bound`. Desde la carpeta `log-output`:
 
-## Comprobar el Ingress
+```bash
+docker build -t log-output:1.11 .
+k3d image import log-output:1.11 -c k3s-default
+kubectl -n default apply -f manifests/deployment.yaml
+kubectl -n default rollout status deployment/log-output
+kubectl -n default apply -f manifests/service.yaml -f manifests/ingress.yaml
+```
 
-Si k3d publica HTTP en el puerto `8081` de Ubuntu, prueba
-`http://127.0.0.1:8081/status`. Si no hay un puerto HTTP publicado,
-reutiliza el reenvío a Traefik en `17017` o arráncalo en Ubuntu:
+## Comprobar el acceso
+
+Despliega también [Ping-pong](../ping-pong/README.md). En Ubuntu, reutiliza
+el reenvío a Traefik en `17017` o arráncalo en otra terminal:
 
 ```bash
 kubectl -n kube-system port-forward service/traefik 17017:80
 ```
 
-En otra terminal, ejecuta `curl -i http://127.0.0.1:17017/status`.
-Para comprobarlo desde Windows, abre en el navegador la dirección que
-aparece en **Puertos** de VS Code Remote SSH y añade `/status`. Usa HTTP.
-
-La respuesta debe ser `200 OK` con la última línea escrita. Si esperas
-más de cinco segundos, la hora debe avanzar y el UUID debe mantenerse
-durante la ejecución del escritor.
-
-El Ingress también define `/pingpong`. Para comprobar esa ruta en la
-misma dirección que `/status`, despliega [Ping-pong](../ping-pong/README.md).
+Consulta `http://127.0.0.1:17017/status`. Debes ver la hora, el UUID y una
+segunda línea `Ping / Pongs: N`. Tras una petición a `/pingpong`, `/status`
+debe mostrar una petición más. En Windows, usa la dirección que aparece
+en **Puertos** de VS Code Remote SSH y añade `/status` con HTTP.
